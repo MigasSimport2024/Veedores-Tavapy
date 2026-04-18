@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Veedor Mesa 9 — TAVAPY 2026</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&family=DM+Sans:wght@400;600;700;800&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+:root{--bg:#0a0e1a;--card:#141929;--accent:#00e676;--accent2:#00c853;--red:#ff5252;--yellow:#ffd740;--text:#e8eaf6;--muted:#7986cb;--border:#1e2744;--voted:#1b3a1b;--wa:#25d366;--wa2:#128c7e;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:110px;}
+.header{background:linear-gradient(135deg,#1a237e,#283593);padding:16px;text-align:center;position:sticky;top:0;z-index:100;border-bottom:3px solid var(--accent);}
+.mesa-badge{font-family:'JetBrains Mono',monospace;font-size:42px;font-weight:700;color:var(--accent);text-shadow:0 0 20px rgba(0,230,118,.3);}
+.subtitle{font-size:12px;color:var(--muted);margin-top:2px;letter-spacing:1px;text-transform:uppercase;}
+.stats{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap;}
+.stat{background:rgba(255,255,255,.08);padding:6px 14px;border-radius:20px;font-size:13px;font-weight:700;}
+.stat.votaron{color:var(--accent);}
+.stat.pendientes{color:var(--yellow);}
+.stat.porcent{color:#82b1ff;}
+.search-box{padding:10px 16px;position:sticky;top:135px;z-index:90;background:var(--bg);}
+.search-box input{width:100%;padding:12px 16px;border:2px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;font-size:15px;outline:none;}
+.search-box input:focus{border-color:var(--accent);}
+.list{padding:6px 10px;}
+.elector{display:flex;align-items:center;gap:10px;padding:12px 14px;margin-bottom:4px;border-radius:10px;background:var(--card);border:1px solid var(--border);cursor:pointer;transition:all .15s;user-select:none;}
+.elector:active{transform:scale(.98);}
+.elector.voted{background:var(--voted);border-color:var(--accent2);}
+.elector .orden{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;color:var(--muted);min-width:36px;text-align:center;}
+.elector.voted .orden{color:var(--accent);}
+.elector .name{flex:1;font-size:14px;font-weight:600;}
+.elector .actions{display:flex;gap:6px;align-items:center;}
+.elector .check{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.elector.voted .check{background:var(--accent);border-color:var(--accent);color:#000;}
+.elector .wa-btn{width:30px;height:30px;border-radius:50%;background:var(--wa);color:white;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+.elector .wa-btn:active{background:var(--wa2);}
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:2px solid var(--border);padding:10px 10px;display:flex;gap:6px;z-index:200;}
+.btn{flex:1;padding:12px 4px;border:none;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;text-align:center;}
+.btn-csv{background:var(--accent);color:#000;}
+.btn-wa{background:var(--wa);color:#fff;}
+.btn-reset{background:var(--red);color:#fff;font-size:11px;flex:.55;}
+.notif{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 24px;border-radius:10px;font-weight:700;font-size:14px;z-index:9999;display:none;}
+.veedor-input{margin-top:8px;display:flex;gap:6px;justify-content:center;align-items:center;}
+.veedor-input input{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:white;padding:4px 10px;border-radius:6px;font-size:12px;text-align:center;width:180px;}
+.veedor-input label{font-size:11px;color:var(--muted);}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9998;display:none;align-items:center;justify-content:center;padding:20px;}
+.modal-bg.show{display:flex;}
+.modal{background:var(--card);border:2px solid var(--border);border-radius:14px;padding:20px;max-width:320px;width:100%;}
+.modal h3{font-size:15px;margin-bottom:12px;color:var(--text);}
+.modal .num-opts{display:flex;flex-direction:column;gap:8px;}
+.modal button{padding:12px;border:none;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer;background:var(--wa);color:white;}
+.modal button.cancel{background:#444;color:var(--muted);}
+.modal button.alt{background:#0277bd;}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="mesa-badge">MESA 9</div>
+  <div class="subtitle">Veedor PLRA — Tavapy Internas 2026</div>
+  <div class="veedor-input"><label>Veedor:</label><input type="text" id="veedorName" placeholder="Tu nombre" oninput="saveVeedor()"></div>
+  <div class="stats">
+    <div class="stat votaron" id="stVotaron">✓ 0</div>
+    <div class="stat pendientes" id="stPend">⏳ 0</div>
+    <div class="stat porcent" id="stPorc">0%</div>
+    <div class="stat" style="color:var(--text)" id="stTotal">Total: 0</div>
+  </div>
+</div>
+<div class="search-box"><input type="text" id="searchInput" placeholder="🔍 Buscar por orden o apellido..." oninput="renderList()"></div>
+<div class="list" id="listaElectores"></div>
+<div class="bottom-bar">
+  <button class="btn btn-csv" onclick="exportCSV()">📄 CSV</button>
+  <button class="btn btn-wa" onclick="enviarWhatsAppBulk()">📲 Enviar Lista</button>
+  <button class="btn btn-reset" onclick="resetVotos()">🔄 Reset</button>
+</div>
+
+<!-- Modal selector de números WhatsApp -->
+<div class="modal-bg" id="modalNum" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal">
+    <h3 id="modalTitle">📲 ¿A qué número enviar?</h3>
+    <div class="num-opts">
+      <button onclick="enviarAContacto('{NUM1}')">📱 Miguel — 0985 648814</button>
+      <button class="alt" onclick="enviarAContacto('{NUM2}')">📱 Contacto 2 — 0983 559651</button>
+      <button class="cancel" onclick="document.getElementById('modalNum').classList.remove('show')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="notif" id="notif"></div>
+<script>
+const MESA="9";
+const STORAGE="veedor_mesa_9_votos";
+const VEEDOR_KEY="veedor_mesa_9_nombre";
+const RESET_CLAVE="1402";
+const DESMARCAR_CLAVE="1710";
+const WA_NUM_CSV="595985648814";  // donde llega el CSV
+const WA_NUM_1="595985648814";
+const WA_NUM_2="595983559651";
+const electores=[{"orden":1,"apellido":"LOPEZ ZARZA","nombre":"FERMINA"},{"orden":2,"apellido":"LOPEZ ZARZA","nombre":"JUSTINA"},{"orden":3,"apellido":"LOVERA","nombre":"SHARON STEFANI"},{"orden":4,"apellido":"LUJAN MORINIGO","nombre":"ARMANDO JAVIER"},{"orden":5,"apellido":"MAIDANA DIARTE","nombre":"MONSERRATT ROSA MARIA"},{"orden":6,"apellido":"MAIDANA VILLALBA","nombre":"DAILIZ PAOLA"},{"orden":7,"apellido":"MALDONADO ALEGRE","nombre":"ESPIFANIO"},{"orden":8,"apellido":"MALDONADO MARECO","nombre":"CELSO"},{"orden":9,"apellido":"MALDONADO NUÑEZ","nombre":"VANINA ELISAMA"},{"orden":10,"apellido":"MARECO ROJAS","nombre":"JULIO CESAR"},{"orden":11,"apellido":"MARECOS AVALOS","nombre":"RODRIGO ANTONIO"},{"orden":12,"apellido":"MARIN BENITEZ","nombre":"EUSTAQUIO"},{"orden":13,"apellido":"MARTINEZ LOPEZ","nombre":"ROLANDO DAVID"},{"orden":14,"apellido":"MARTINEZ MALDONADO","nombre":"GLORIA MARGARITA"},{"orden":15,"apellido":"MARTINEZ MALDONADO","nombre":"SONIA ELISABETH"},{"orden":16,"apellido":"MARTINEZ MARTINEZ","nombre":"ALEJANDRO"},{"orden":17,"apellido":"MARTINEZ MENDOZA","nombre":"MARCOS"},{"orden":18,"apellido":"MARTINEZ PAREDES","nombre":"LUIS ANTONIO"},{"orden":19,"apellido":"MARTINEZ RAMIREZ","nombre":"MIGUEL"},{"orden":20,"apellido":"MARTINEZ RAMIREZ","nombre":"VERONICA"},{"orden":21,"apellido":"MARTINEZ ROA","nombre":"FABIOLA"},{"orden":22,"apellido":"MARTINEZ ROJAS","nombre":"KAREN ELIZABETH"},{"orden":23,"apellido":"MARTINS GONCALVES","nombre":"YISELI"},{"orden":24,"apellido":"MEDINA BERNAL","nombre":"VERONICA"},{"orden":25,"apellido":"MEDINA CANTERO","nombre":"MARIANO ENMANUEL"},{"orden":26,"apellido":"MELGAREJO AYALA","nombre":"CRISTHIAN DAVID"},{"orden":27,"apellido":"MELGAREJO MENDOZA","nombre":"EVELIN"},{"orden":28,"apellido":"MELGAREJO MENDOZA","nombre":"KAREN DIANA"},{"orden":29,"apellido":"MENDEZ ESCOBAR","nombre":"LORENA"},{"orden":30,"apellido":"MENDEZ ESCOBAR","nombre":"RODRIGO"},{"orden":31,"apellido":"MENDEZ PRIETO","nombre":"NANCY BEATRIZ"},{"orden":32,"apellido":"MENDOZA BAEZ","nombre":"ALFREDO"},{"orden":33,"apellido":"MENZEN","nombre":"BRUNA"},{"orden":34,"apellido":"MERCADO DUARTE","nombre":"ISMAEL"},{"orden":35,"apellido":"MERELES MARTINEZ","nombre":"SANTIAGO GUZMAN"},{"orden":36,"apellido":"MEZA MEZA","nombre":"JENNIFER"},{"orden":37,"apellido":"MIRANDA MEDINA","nombre":"JESUS ALBERTO"},{"orden":38,"apellido":"MONTIEL LOPEZ","nombre":"ARIEL FAUSTINO"},{"orden":39,"apellido":"MONTIEL SILVA","nombre":"MARCELINA MAGDALENA"},{"orden":40,"apellido":"MONTIEL SILVA","nombre":"MARCELINO DAVID"},{"orden":41,"apellido":"MONZON CUBA","nombre":"FATIMA"},{"orden":42,"apellido":"MORAL MENDOZA","nombre":"FABIO ISAAC"},{"orden":43,"apellido":"MOREL","nombre":"MARIA DE LOS ANGELES"},{"orden":44,"apellido":"MORINIGO IRALA","nombre":"JUNIOR ADRIAN"},{"orden":45,"apellido":"MORINIGO IRALA","nombre":"RICARDO ARIEL"},{"orden":46,"apellido":"MORINIGO ZARATE","nombre":"ELCI"},{"orden":47,"apellido":"MUÑOZ MENCIA","nombre":"SERGIO DAVID"},{"orden":48,"apellido":"NUÑEZ ACUÑA","nombre":"LUIS GABRIEL"},{"orden":49,"apellido":"NUÑEZ AGUERO","nombre":"RICARDO JOSE"},{"orden":50,"apellido":"NUÑEZ BENITEZ","nombre":"JULIAN"},{"orden":51,"apellido":"NUÑEZ BENITEZ","nombre":"LUCIANO"},{"orden":52,"apellido":"NUÑEZ BENITEZ","nombre":"RAFAEL ANTONIO"},{"orden":53,"apellido":"NUÑEZ CABAÑA","nombre":"PATRICIA AIDE"},{"orden":54,"apellido":"NUÑEZ CABRAL","nombre":"HUGO JAVIER"},{"orden":55,"apellido":"NUÑEZ CABRERA","nombre":"HECTOR"},{"orden":56,"apellido":"NUÑEZ CARDOZO","nombre":"FERNANDO"},{"orden":57,"apellido":"NUÑEZ DOS SANTOS","nombre":"GRACIELA"},{"orden":58,"apellido":"NUÑEZ ESCOBAR","nombre":"FERNANDO"},{"orden":59,"apellido":"NUÑEZ ESCOBAR","nombre":"MARIA ELENA"},{"orden":60,"apellido":"NUÑEZ ESCOBAR","nombre":"MARIA ISABEL"},{"orden":61,"apellido":"NUÑEZ PAREDES","nombre":"MARTA"},{"orden":62,"apellido":"NUÑEZ PAREDES","nombre":"NESTOR"},{"orden":63,"apellido":"NUÑEZ PAREDES","nombre":"RAFAEL"},{"orden":64,"apellido":"NUÑEZ ROTELA","nombre":"NIKOLES DAHIANA"},{"orden":65,"apellido":"NUÑEZ ROTELA","nombre":"ORLANDO DANIEL"},{"orden":66,"apellido":"NUÑEZ ROTELA","nombre":"RICHARD VALENTIN"},{"orden":67,"apellido":"NUÑEZ SACHELARIDI","nombre":"DERLIS"},{"orden":68,"apellido":"OCAMPOS RODRIGUEZ","nombre":"JOSE ALFREDO"},{"orden":69,"apellido":"OJEDA AGUILAR","nombre":"JOHNY DANIEL"},{"orden":70,"apellido":"OJEDA BENITEZ","nombre":"ANGEL RAMON"},{"orden":71,"apellido":"OJEDA PRIETO","nombre":"VICTOR ALEJANDRO"},{"orden":72,"apellido":"OJEDA RAMIREZ","nombre":"FREDY ANDRES"},{"orden":73,"apellido":"OLAZAR OJEDA","nombre":"GLADYS ELIZABETH"},{"orden":74,"apellido":"OLAZAR OJEDA","nombre":"NANCY JOANA"},{"orden":75,"apellido":"OLAZAR OJEDA","nombre":"YENIFER"},{"orden":76,"apellido":"OLMEDO FLORENCIO","nombre":"SANDRA RAMONA"},{"orden":77,"apellido":"OLMEDO OJEDA","nombre":"ORLANDO ANDRES"},{"orden":78,"apellido":"OLMEDO RAMIREZ","nombre":"VILMA"},{"orden":79,"apellido":"ORTEGA","nombre":"CESAR RAMON"},{"orden":80,"apellido":"ORTEGA AUGUSTO","nombre":"FERNANDO"},{"orden":81,"apellido":"ORTIGOZA GIMENEZ","nombre":"GRICELDA"},{"orden":82,"apellido":"ORTIZ","nombre":"ANA CRISTINA"},{"orden":83,"apellido":"ORTIZ","nombre":"LOURDES ANTONELA"},{"orden":84,"apellido":"ORTIZ","nombre":"MARIA GLORIA"},{"orden":85,"apellido":"ORTIZ","nombre":"MARIA SOLEDAD"},{"orden":86,"apellido":"ORTIZ","nombre":"RICARDO AGUSTIN"},{"orden":87,"apellido":"ORTIZ AQUINO","nombre":"JAZMIN SOLEDAD"},{"orden":88,"apellido":"ORTIZ KLEINSCHMITT","nombre":"ALINE NATALIA"},{"orden":89,"apellido":"OSORIO DIAZ","nombre":"CLARA MABEL"},{"orden":90,"apellido":"OTAZU ROJAS","nombre":"GUADALUPE SOLEDAD"},{"orden":91,"apellido":"OVELAR CORONEL","nombre":"NERY FERNANDO"},{"orden":92,"apellido":"PAEZ ORTEGA","nombre":"CAMILO ERNESTO"},{"orden":93,"apellido":"PANIAGUA CABALLERO","nombre":"BENICIA"},{"orden":94,"apellido":"PANIAGUA CABALLERO","nombre":"LORENA NOHEMI"},{"orden":95,"apellido":"PANIAGUA CANTERO","nombre":"VIRGINIA ELICEC"},{"orden":96,"apellido":"PANIAGUA MAIDANA","nombre":"ADRIANA"},{"orden":97,"apellido":"PANIAGUA MAIDANA","nombre":"ROBERTO CARLOS"},{"orden":98,"apellido":"PANIAGUA MAIDANA","nombre":"VERONICA"},{"orden":99,"apellido":"PAREDES CACERES","nombre":"GLORIA ELIZABETH"},{"orden":100,"apellido":"PAREDES CACERES","nombre":"SONIA NOHEMI"},{"orden":101,"apellido":"PATIÑO MELGAREJO","nombre":"DIEGO ARMANDO"},{"orden":102,"apellido":"PATIÑO MELGAREJO","nombre":"GERARDO"},{"orden":103,"apellido":"PAVON CORREA","nombre":"FRANCISCO JAVIER"},{"orden":104,"apellido":"PEDROZO LOPEZ","nombre":"MARCIA RAQUEL"},{"orden":105,"apellido":"PEDROZO LOPEZ","nombre":"MAURO RAFAEL"},{"orden":106,"apellido":"PEDROZO OBREGON","nombre":"CRISTIAN"},{"orden":107,"apellido":"PENAYO OLMEDO","nombre":"ADRIAN"},{"orden":108,"apellido":"PEÑA AGUERO","nombre":"LUHAN MATHEUS"},{"orden":109,"apellido":"PEÑA FERREIRA","nombre":"RONALDO"},{"orden":110,"apellido":"PEÑA FERREIRA","nombre":"WILSON"},{"orden":111,"apellido":"PERALTA GUILLEN","nombre":"GABRIELA"},{"orden":112,"apellido":"PERALTA GUILLEN","nombre":"NADIA CAMILA"},{"orden":113,"apellido":"PERALTA MORENO","nombre":"NILSA NATALIA"},{"orden":114,"apellido":"PEREIRA BAEZ","nombre":"NELSON RAMON"},{"orden":115,"apellido":"PEREIRA LOPEZ","nombre":"GENARA ISABEL"},{"orden":116,"apellido":"PEREIRA LOPEZ","nombre":"ZUNI ELIZABETH"},{"orden":117,"apellido":"PEREIRA LOPEZ","nombre":"ZUNILDA ELIZABETH"},{"orden":118,"apellido":"PEREIRA RUIZ DIAZ","nombre":"JEISY SARAY"},{"orden":119,"apellido":"PEREIRA VERA","nombre":"HUGO FABIAN"},{"orden":120,"apellido":"PINTOS CASCO","nombre":"CARLOS ELIAS"},{"orden":121,"apellido":"PORTILLO ACA","nombre":"MONICA BEATRIZ"},{"orden":122,"apellido":"PORTILLO FLORES","nombre":"ROCIO ESMILCE"},{"orden":123,"apellido":"PORTILLO GONZALEZ","nombre":"LILIANA"},{"orden":124,"apellido":"PORTILLO GONZALEZ","nombre":"LORENZO ANTONIO"},{"orden":125,"apellido":"PORTILLO GUILLEN","nombre":"DEISY NOELIA"},{"orden":126,"apellido":"PORTILLO GUILLEN","nombre":"FRANCISCO JAVIER"},{"orden":127,"apellido":"PORTILLO GUILLEN","nombre":"REINALDO"},{"orden":128,"apellido":"PORTILLO MARTINEZ","nombre":"MARIA MARIELA"},{"orden":129,"apellido":"PORTILLO MOREL","nombre":"JORGE LUIS"},{"orden":130,"apellido":"PORTILLO SEGOVIA","nombre":"ANDRESA"},{"orden":131,"apellido":"QUINTANA COLMAN","nombre":"ADRIAN"},{"orden":132,"apellido":"QUINTANA COLMAN","nombre":"PATRICIO"},{"orden":133,"apellido":"QUINTANA COLMAN","nombre":"SUSANA"},{"orden":134,"apellido":"QUINTANA DOMINGUEZ","nombre":"ARMANDO ARIEL"},{"orden":135,"apellido":"QUINTANA REYES","nombre":"JOSE ALEXIS"},{"orden":136,"apellido":"QUIÑONES CABRERA","nombre":"MARIA GRACIELA"},{"orden":137,"apellido":"RAMIREZ","nombre":"DENIS RAMON"},{"orden":138,"apellido":"RAMIREZ","nombre":"HUGO LUIS"},{"orden":139,"apellido":"RAMIREZ FLORENTIN","nombre":"DERLIS ROSALINO"},{"orden":140,"apellido":"RAMIREZ FLORENTIN","nombre":"MARIO RAUL"},{"orden":141,"apellido":"RAMIREZ FLORENTIN","nombre":"WILSON GABRIEL"},{"orden":142,"apellido":"RAMIREZ MOLINA","nombre":"BERNARDO"},{"orden":143,"apellido":"RAMIREZ ROMERO","nombre":"ESTEBAN"},{"orden":144,"apellido":"RAMOS CASTILLO","nombre":"ALICIA"},{"orden":145,"apellido":"RAMOS MOREL","nombre":"FERNANDA ELIZABETH"},{"orden":146,"apellido":"RAMOS SALGUEIRO","nombre":"JULIO CESAR"},{"orden":147,"apellido":"RAMOS VALDEZ","nombre":"JUAN BAUTISTA"},{"orden":148,"apellido":"RAMOS VALDEZ","nombre":"OLGA"},{"orden":149,"apellido":"RECALDE ALONSO","nombre":"DELSI"},{"orden":150,"apellido":"REYES ESCURRA","nombre":"GUIDO ANTONIO"},{"orden":151,"apellido":"REYES GIMENEZ","nombre":"ROMI CAMILA"},{"orden":152,"apellido":"RIOS BALBUENA","nombre":"FREDIS RENE"},{"orden":153,"apellido":"RIOS BALBUENA","nombre":"PEDRO RAMON"},{"orden":154,"apellido":"RIOS CHIR","nombre":"JAVIER"},{"orden":155,"apellido":"RIOS CHIR","nombre":"VERONICA"},{"orden":156,"apellido":"RIOS LOVERA","nombre":"MIGUEL"},{"orden":157,"apellido":"RIVAS FERNANDEZ","nombre":"EVANGELISTA"},{"orden":158,"apellido":"RIVAS FERNANDEZ","nombre":"WILSON"},{"orden":159,"apellido":"RIVEROS RIVAS","nombre":"EVELIN NOHEMI"},{"orden":160,"apellido":"RODAS NUÑEZ","nombre":"ANGEL DAVID"},{"orden":161,"apellido":"RODRIGUEZ BRACHO","nombre":"SERGIO CAMILO"},{"orden":162,"apellido":"RODRIGUEZ BRITEZ","nombre":"GESSICA CAROLINA"},{"orden":163,"apellido":"RODRIGUEZ CARBALLO","nombre":"HUGO RICHARD"},{"orden":164,"apellido":"RODRIGUEZ MELGAREJO","nombre":"FELIX ANDRES"},{"orden":165,"apellido":"RODRIGUEZ MELGAREJO","nombre":"RUBEN DARIO"},{"orden":166,"apellido":"ROECKER PERA","nombre":"LEONARDO"},{"orden":167,"apellido":"ROJAS QUIÑONEZ","nombre":"CRISTHIAN DAVID"},{"orden":168,"apellido":"ROJAS QUIÑONEZ","nombre":"ELISANDRA"},{"orden":169,"apellido":"ROJAS VILLALBA","nombre":"ADRIANO"},{"orden":170,"apellido":"ROJAS VILLALBA","nombre":"ANA PAULA"},{"orden":171,"apellido":"ROLON","nombre":"ROSALINDA"},{"orden":172,"apellido":"ROLON CRISTALDO","nombre":"TANIA MARINA"},{"orden":173,"apellido":"ROLON ROMERO","nombre":"CRISTIAN GABRIEL"},{"orden":174,"apellido":"ROLON ROMERO","nombre":"DIEGO DAMIAN"},{"orden":175,"apellido":"ROLON VERA","nombre":"ALEXI"},{"orden":176,"apellido":"ROMAN MORINIGO","nombre":"ALEX SAMUEL"},{"orden":177,"apellido":"ROMERO","nombre":"FAVIANA"},{"orden":178,"apellido":"ROMERO ALONZO","nombre":"ANGEL DAVID"},{"orden":179,"apellido":"ROMERO AYALA","nombre":"LISANDRO DANIEL"},{"orden":180,"apellido":"ROMERO CORONEL","nombre":"MIGUELA ANTONIA"},{"orden":181,"apellido":"ROMERO GONZALEZ","nombre":"YANINA"},{"orden":182,"apellido":"ROMERO MARTINEZ","nombre":"JAZMIN GUADALUPE"},{"orden":183,"apellido":"ROMERO NUÑEZ","nombre":"CRISTINA"},{"orden":184,"apellido":"ROMERO NUÑEZ","nombre":"MIGUEL"},{"orden":185,"apellido":"ROMERO NUÑEZ","nombre":"RAQUEL"},{"orden":186,"apellido":"ROMERO NUÑEZ","nombre":"ROQUE"},{"orden":187,"apellido":"ROMERO VILLALBA","nombre":"CESAR DANIEL"},{"orden":188,"apellido":"RONONI ROLON","nombre":"ELISEO"},{"orden":189,"apellido":"ROTELA CACERES","nombre":"MARTA BELEN"},{"orden":190,"apellido":"RUIZ DIAZ CABALLERO","nombre":"MELISSA"},{"orden":191,"apellido":"RUIZ DIAZ CORONEL","nombre":"ALBER ADRIAN"},{"orden":192,"apellido":"RUIZ DIAZ CORONEL","nombre":"ANDREA CAROLINA"},{"orden":193,"apellido":"RUIZ ESPINOLA","nombre":"EMILIO"},{"orden":194,"apellido":"SAAVEDRA TORRES","nombre":"JUAN RAMON"},{"orden":195,"apellido":"SACHELARIDI BENITEZ","nombre":"JULIAN"},{"orden":196,"apellido":"SACHELARIDI BENITEZ","nombre":"LIZ NATALIA"},{"orden":197,"apellido":"SACHELARIDI CORONEL","nombre":"CESAR OSVALDO"},{"orden":198,"apellido":"SACHELARIDI CORONEL","nombre":"JULIA DAHIANA"},{"orden":199,"apellido":"SACHELARIDI CORONEL","nombre":"NESTOR"},{"orden":200,"apellido":"SACHELARIDI DIAZ","nombre":"CARLOS DANIEL"},{"orden":201,"apellido":"SACHELARIDI MARECO","nombre":"GLORIA"},{"orden":202,"apellido":"SACHELARIDI ORTIZ","nombre":"VERONICA NOEMI"},{"orden":203,"apellido":"SACHELARIDI ROMERO","nombre":"CATALINA"},{"orden":204,"apellido":"SACHELARIDI ROMERO","nombre":"CLARA NOELIA"},{"orden":205,"apellido":"SACHELARIDI ROMERO","nombre":"MARTIN DE JESUS"},{"orden":206,"apellido":"SACHELARIDI TORRES","nombre":"AMERICO"},{"orden":207,"apellido":"SALA VIDALLETS","nombre":"JUAN ANTONIO"},{"orden":208,"apellido":"SALDIVAR BAREIRO","nombre":"MARIBEL"},{"orden":209,"apellido":"SALDIVAR BAREIRO","nombre":"MARIZA"},{"orden":210,"apellido":"SALGUEIRO SOSA","nombre":"VICTOR RAMON"},{"orden":211,"apellido":"SALINAS FARIAS","nombre":"CLAUDIO HULICE"},{"orden":212,"apellido":"SANCHEZ DUARTE","nombre":"NINFA MERCEDES"},{"orden":213,"apellido":"SANCHEZ FARIÑA","nombre":"MARLYS"},{"orden":214,"apellido":"SANCHEZ JENEZ","nombre":"GABRIEL"},{"orden":215,"apellido":"SANCHEZ JENEZ","nombre":"LORENA"},{"orden":216,"apellido":"SANCHEZ JENEZ","nombre":"MAURO"},{"orden":217,"apellido":"SANCHEZ MARECO","nombre":"MIRIAN NATALIA"},{"orden":218,"apellido":"SANCHEZ ORTIZ","nombre":"ROCIO BELEN"},{"orden":219,"apellido":"SANCHEZ TORRES","nombre":"MARCELO DAVID"},{"orden":220,"apellido":"SANCHEZ TORRES","nombre":"MARIO ANDRES"},{"orden":221,"apellido":"SANCHEZ VARGAS","nombre":"JUANA DE LA CRUZ"},{"orden":222,"apellido":"SANTOS","nombre":"TRICIA YADIRA"},{"orden":223,"apellido":"SANTOS SANTOS","nombre":"OLGA CECILIA"},{"orden":224,"apellido":"SAUCEDO RUIZ","nombre":"YGNACIO"},{"orden":225,"apellido":"SCHLICKMANN DE CUADROS","nombre":"LUANA MARA"},{"orden":226,"apellido":"SCHLINDWEIN SANTINO","nombre":"FERNANDO"},{"orden":227,"apellido":"SCHMITT ESPINOLA","nombre":"NERY JAVIER"},{"orden":228,"apellido":"SEGOVIA SILVA","nombre":"LIDER JAVIER"},{"orden":229,"apellido":"SEHN BAREIRO","nombre":"YAMILE MAGALI"},{"orden":230,"apellido":"SELAYA CORONEL","nombre":"DANILO MARTIN"},{"orden":231,"apellido":"SELAYA CORONEL","nombre":"FELIPA TEODORA"},{"orden":232,"apellido":"SELAYA CORONEL","nombre":"JULIA MARILEN"},{"orden":233,"apellido":"SERAFINI SOARES","nombre":"WESLEI"},{"orden":234,"apellido":"SERVIN TRINIDAD","nombre":"NELIDA RAMONA"},{"orden":235,"apellido":"SERVIN TRINIDAD","nombre":"YESSICA ROMINA"},{"orden":236,"apellido":"SILVERO CHAVEZ","nombre":"LUIS MILCIADES"},{"orden":237,"apellido":"SILVERO CHAVEZ","nombre":"VICTORINO MIGUEL"},{"orden":238,"apellido":"SIMICH ENGELMANN","nombre":"CLEIDE TERESINHA"},{"orden":239,"apellido":"SOLIS RUIZ DIAZ","nombre":"RAQUELINA"},{"orden":240,"apellido":"SOSA BOGADO","nombre":"LILIANA"},{"orden":241,"apellido":"SOSA SANCHEZ","nombre":"NOELIA"},{"orden":242,"apellido":"SOTELO DELGADO","nombre":"ANGEL GUSTAVO"},{"orden":243,"apellido":"SOTELO DELGADO","nombre":"HERNAN RODRIGO"},{"orden":244,"apellido":"SZTYBURKI CARLOS","nombre":"ALEJANDRO"},{"orden":245,"apellido":"TALAVERA SACHELARIDI","nombre":"CRISTIAN DAVID"},{"orden":246,"apellido":"TINDEL RAMIREZ","nombre":"ESTEBAN"},{"orden":247,"apellido":"TINDEL RAMIREZ","nombre":"ISMAEL"},{"orden":248,"apellido":"TORALES ARAUJO","nombre":"ABENEGO"},{"orden":249,"apellido":"TORALES ASPILLAGA","nombre":"LIZ ARACELI"},{"orden":250,"apellido":"TORALES CORONEL","nombre":"EMIGDIO"},{"orden":251,"apellido":"TORRES BRITEZ","nombre":"ELENA"},{"orden":252,"apellido":"TORRES CABAÑAS","nombre":"LIZ ADRIANA"},{"orden":253,"apellido":"TORRES CABAÑAS","nombre":"NOELIA DAIANA"},{"orden":254,"apellido":"TORRES CABAÑAS","nombre":"ROQUE ROMAN"},{"orden":255,"apellido":"TORRES ROMERO","nombre":"GISSELA MONSERRAT"},{"orden":256,"apellido":"URBINA ORTEGA","nombre":"JAKELINE DENISSE"},{"orden":257,"apellido":"URTADO ZARATE","nombre":"LIZ ANTONELA"},{"orden":258,"apellido":"VALENZUELA CASCO","nombre":"RONNEY MATHIAS"},{"orden":259,"apellido":"VALENZUELA FERNANDEZ","nombre":"LIZ MABEL"},{"orden":260,"apellido":"VALLEJOS RODRIGUEZ","nombre":"WILZON FERNANDO"},{"orden":261,"apellido":"VAZQUEZ DAVALOS","nombre":"ISMAEL"},{"orden":262,"apellido":"VAZQUEZ MARTINEZ","nombre":"LUZ MARIA"},{"orden":263,"apellido":"VAZQUEZ ORTIZ","nombre":"GUSTAVO"},{"orden":264,"apellido":"VAZQUEZ RUIZ DIAZ","nombre":"RENE ARMANDO"},{"orden":265,"apellido":"VELAZCO PANIAGUA","nombre":"HUGO RICHARD"},{"orden":266,"apellido":"VENTORIN DOS SANTOS","nombre":"LUAN MICHEL"},{"orden":267,"apellido":"VENTURIN RAMIREZ","nombre":"MIGUEL MAURICIO"},{"orden":268,"apellido":"VERA AGUERO","nombre":"LEYDI EMILCE"},{"orden":269,"apellido":"VERA AGUERO","nombre":"LIZ ANDREA"},{"orden":270,"apellido":"VERA AGUERO","nombre":"RICARDO LEANDRO"},{"orden":271,"apellido":"VERA ARECO","nombre":"LIZ KAMILA"},{"orden":272,"apellido":"VERA BENITEZ","nombre":"ARNALDO"},{"orden":273,"apellido":"VERA BENITEZ","nombre":"MIGUEL DE LOS SANTOS"},{"orden":274,"apellido":"VERA CABALLERO","nombre":"EVANGELISTA"},{"orden":275,"apellido":"VERA CABALLERO","nombre":"JULIO"},{"orden":276,"apellido":"VERA CANTERO","nombre":"ARNALDO ANDRES"},{"orden":277,"apellido":"VERA CHAVEZ","nombre":"MARIA MAGDALENA"},{"orden":278,"apellido":"VERA DUARTE","nombre":"LIDER DAHIAN"},{"orden":279,"apellido":"VERA GONZALEZ","nombre":"ANDREA"},{"orden":280,"apellido":"VERA GONZALEZ","nombre":"LIZ GABRIELA"},{"orden":281,"apellido":"VERA INCHASTTI","nombre":"ROSALINO"},{"orden":282,"apellido":"VERA INCHAUSTI","nombre":"CRISTINO"},{"orden":283,"apellido":"VERA INCHAUSTTI","nombre":"CARMEN"},{"orden":284,"apellido":"VERA RIOS","nombre":"SABASTIAN DEJESUS"},{"orden":285,"apellido":"VERA RIOS","nombre":"TEODOLFINA"},{"orden":286,"apellido":"VIDALLET BENITEZ","nombre":"YESICA LORENA"},{"orden":287,"apellido":"VIDALLETS","nombre":"VICTORIANO"},{"orden":288,"apellido":"VIDALLETS MENDOZA","nombre":"FRANCIELY CHAQUELIN"},{"orden":289,"apellido":"VILLABA SUAREZ","nombre":"MIGUEL ANGEL"},{"orden":290,"apellido":"VILLALBA AGUIAR","nombre":"LIDIA MABEL"},{"orden":291,"apellido":"VILLALBA ALMIRON","nombre":"ROSANA MABEL"},{"orden":292,"apellido":"VILLALBA AMARILLA","nombre":"BLANCA MIRIAN"},{"orden":293,"apellido":"VILLALBA AMARILLA","nombre":"DANIEL"},{"orden":294,"apellido":"VILLALBA AMARILLA","nombre":"EVANY"},{"orden":295,"apellido":"VILLALBA AMARILLA","nombre":"FERNANDA"},{"orden":296,"apellido":"VILLALBA AMARILLA","nombre":"SOLEDAD"},{"orden":297,"apellido":"VILLALBA AMARILLA","nombre":"YSIDRO"},{"orden":298,"apellido":"VILLALBA BENTO","nombre":"DIEGO DAVID"},{"orden":299,"apellido":"VILLALBA BENTO","nombre":"FABIANA"},{"orden":300,"apellido":"VILLALBA ESCOBAR","nombre":"SUSANA"},{"orden":301,"apellido":"VILLALBA GARAY","nombre":"LIZ ANGELA"},{"orden":302,"apellido":"VILLALBA GONZALEZ","nombre":"ELOI"},{"orden":303,"apellido":"VILLALBA GONZALEZ","nombre":"MOISES"},{"orden":304,"apellido":"VILLALBA GONZALEZ","nombre":"ROSA ISABEL"},{"orden":305,"apellido":"VILLALBA MONTIEL","nombre":"LIZ CLARISSA"},{"orden":306,"apellido":"VILLALBA ROJAS","nombre":"ALFREDO"},{"orden":307,"apellido":"VILLALBA ROJAS","nombre":"JUSTO"},{"orden":308,"apellido":"VILLALBA ROJAS","nombre":"ROSANA"},{"orden":309,"apellido":"VILLALBA SILVA","nombre":"NOHELIA"},{"orden":310,"apellido":"VILLALBA SILVA","nombre":"SILVIA NOEMI"},{"orden":311,"apellido":"VILLALBA SILVERO","nombre":"MIGUEL ANTONIO"},{"orden":312,"apellido":"VILLALBA ZARZA","nombre":"NATALIA"},{"orden":313,"apellido":"VILLAMAYOR RODRIGUEZ","nombre":"NOELIA BEATRIZ"},{"orden":314,"apellido":"VILLAMAYOR RODRIGUEZ","nombre":"PAOLA LETICIA"},{"orden":315,"apellido":"VILLASBOA VERA","nombre":"MERCEDES NOEMI"},{"orden":316,"apellido":"VILLAVERDE ORTIZ","nombre":"ARIEL"},{"orden":317,"apellido":"WEBER VOESE","nombre":"CARLOS LEANDRO"},{"orden":318,"apellido":"WILKON PIERSANTE","nombre":"MILENA"},{"orden":319,"apellido":"YAHARI RUIZ","nombre":"RICHAR ARIEL"},{"orden":320,"apellido":"ZALAS MARTINEZ","nombre":"DERLIS"},{"orden":321,"apellido":"ZALAS MARTINEZ","nombre":"YLDA"},{"orden":322,"apellido":"ZALDIVAR ORTELLADO","nombre":"ANA MARIA"},{"orden":323,"apellido":"ZARATE PEÑA","nombre":"OFELIA"},{"orden":324,"apellido":"ZARZA CANTERO","nombre":"TERESA SOLEDAD"},{"orden":325,"apellido":"ZARZA LOPEZ","nombre":"JAVIER"},{"orden":326,"apellido":"ZARZA LOPEZ","nombre":"LUCIO"},{"orden":327,"apellido":"ZELAYA","nombre":"MAURO ANTONIO"},{"orden":328,"apellido":"ZONTA MOREIRA","nombre":"DANIEL JUNIOR"},{"orden":329,"apellido":"ZOTELO CORONEL","nombre":"LILIANA"}];
+let votados={};
+let pendingWAPayload=null;  // para el modal selector
+
+try{const s=localStorage.getItem(STORAGE);if(s)votados=JSON.parse(s);}catch(e){}
+try{const v=localStorage.getItem(VEEDOR_KEY);if(v)document.getElementById('veedorName').value=v;}catch(e){}
+
+function saveState(){try{localStorage.setItem(STORAGE,JSON.stringify(votados));}catch(e){}}
+function saveVeedor(){try{localStorage.setItem(VEEDOR_KEY,document.getElementById('veedorName').value);}catch(e){}}
+
+function toggleVoto(orden){
+  const k=String(orden);
+  if(votados[k]){
+    // DESMARCAR requiere clave
+    const c=prompt('🔐 Clave para DESMARCAR voto:');
+    if(c===null)return;
+    if(c!==DESMARCAR_CLAVE){showNotif('❌ Clave incorrecta');return;}
+    delete votados[k];
+    showNotif('🔓 Voto desmarcado');
+  } else {
+    votados[k]=new Date().toLocaleTimeString('es-PY',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  }
+  saveState();renderList();updateStats();
+}
+
+function updateStats(){
+  const t=electores.length,v=Object.keys(votados).length,p=t-v,pct=t>0?Math.round(v/t*100):0;
+  document.getElementById('stVotaron').textContent='✓ '+v;
+  document.getElementById('stPend').textContent='⏳ '+p;
+  document.getElementById('stPorc').textContent=pct+'%';
+  document.getElementById('stTotal').textContent='Total: '+t;
+}
+
+function renderList(){
+  const q=document.getElementById('searchInput').value.toLowerCase().trim();
+  const cont=document.getElementById('listaElectores');
+  let h='';
+  electores.forEach(e=>{
+    if(q&&!String(e.orden).includes(q)&&!e.apellido.toLowerCase().includes(q)&&!e.nombre.toLowerCase().includes(q))return;
+    const iv=!!votados[String(e.orden)];
+    h+='<div class="elector'+(iv?' voted':'')+'">';
+    h+='<div class="orden" onclick="toggleVoto('+e.orden+')">'+e.orden+'</div>';
+    h+='<div class="name" onclick="toggleVoto('+e.orden+')">'+e.apellido+', '+e.nombre+'</div>';
+    h+='<div class="actions">';
+    h+='<button class="wa-btn" onclick="enviarIndividual('+e.orden+',event)" title="Enviar este voto">📲</button>';
+    h+='<div class="check" onclick="toggleVoto('+e.orden+')">'+(iv?'✓':'')+'</div>';
+    h+='</div></div>';
+  });
+  if(!h)h='<div style="text-align:center;color:var(--muted);padding:30px;">Sin resultados</div>';
+  cont.innerHTML=h;
+}
+
+function exportCSV(){
+  const rows=['MESA,ORDEN,APELLIDO,NOMBRE,HORA_VOTO'];
+  electores.forEach(e=>{
+    if(votados[String(e.orden)])rows.push(MESA+','+e.orden+',"'+e.apellido+'","'+e.nombre+'",'+votados[String(e.orden)]);
+  });
+  if(rows.length<2){showNotif('⚠️ No hay votos marcados');return;}
+  const blob=new Blob([rows.join('\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='Votos_Mesa_'+MESA+'_'+new Date().toISOString().slice(0,16).replace(/[T:]/g,'_')+'.csv';
+  a.click();
+  showNotif('📄 CSV descargado: '+(rows.length-1)+' votos — enviar al 0985 648814');
+}
+
+function enviarWhatsAppBulk(){
+  const voted=electores.filter(e=>votados[String(e.orden)]);
+  if(!voted.length){showNotif('⚠️ No hay votos marcados');return;}
+  const veedor=document.getElementById('veedorName').value||'Sin identificar';
+  let msg='🗳️ *MESA '+MESA+' — TAVAPY INTERNAS 2026*\n';
+  msg+='👤 Veedor: '+veedor+'\n';
+  msg+='📊 Votaron: '+voted.length+'/'+electores.length+' ('+Math.round(voted.length/electores.length*100)+'%)\n';
+  msg+='🕐 '+new Date().toLocaleTimeString('es-PY')+'\n\n';
+  msg+='📋 Órdenes: '+voted.map(e=>e.orden).join(', ')+'\n';
+  // Envío directo al número del sistema (no picker)
+  window.open('https://wa.me/'+WA_NUM_CSV+'?text='+encodeURIComponent(msg),'_blank');
+}
+
+function enviarIndividual(orden, ev){
+  if(ev){ ev.stopPropagation(); }
+  const e=electores.find(x=>x.orden===orden);
+  if(!e){showNotif('❌ Elector no encontrado');return;}
+  const veedor=document.getElementById('veedorName').value||'Sin identificar';
+  const estado=votados[String(orden)] ? '✅ VOTÓ a las '+votados[String(orden)] : '⏳ PENDIENTE';
+  const msg='🗳️ *MESA '+MESA+' - TAVAPY INTERNAS*\n'+
+    '👤 Veedor: '+veedor+'\n\n'+
+    '📋 *Orden '+orden+'*\n'+
+    '👥 '+e.apellido+', '+e.nombre+'\n'+
+    'Estado: '+estado+'\n'+
+    '🕐 '+new Date().toLocaleTimeString('es-PY');
+  pendingWAPayload=encodeURIComponent(msg);
+  document.getElementById('modalTitle').textContent='📲 Enviar "Orden '+orden+'" a:';
+  document.getElementById('modalNum').classList.add('show');
+}
+
+function enviarAContacto(num){
+  if(!pendingWAPayload){document.getElementById('modalNum').classList.remove('show');return;}
+  window.open('https://wa.me/'+num+'?text='+pendingWAPayload,'_blank');
+  document.getElementById('modalNum').classList.remove('show');
+  pendingWAPayload=null;
+}
+
+function resetVotos(){
+  const c=prompt('🔐 Clave para RESTABLECER todos los votos a cero:');
+  if(c===null)return;
+  if(c!==RESET_CLAVE){showNotif('❌ Clave incorrecta');return;}
+  if(!confirm('¿Restablecer TODOS los votos de Mesa '+MESA+' a cero?'))return;
+  votados={};saveState();renderList();updateStats();showNotif('🔄 Mesa '+MESA+' restablecida a cero');
+}
+
+function showNotif(msg){const n=document.getElementById('notif');n.textContent=msg;n.style.display='block';setTimeout(()=>{n.style.display='none';},2800);}
+
+renderList();updateStats();
+</script>
+</body>
+</html>
